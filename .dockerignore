@@ -1,0 +1,11 @@
+.git
+.gitignore
+.github
+.env
+.env.example
+.venv
+__pycache__
+*.pyc
+README.md
+DEPLOYMENT_GUIDE.md
+docker-compose.yml
