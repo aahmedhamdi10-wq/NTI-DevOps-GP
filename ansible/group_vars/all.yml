@@ -1,6 +1,6 @@
 ---
-aws_region: "us-east-1"
-db_secret_name: "nti-app/db-credentials"
+aws_region: "eu-north-1"
+db_secret_name: "Ahmed-Hamdi-NTI-DB-Secret"
 app_dir: "/opt/nti-app"
 app_repo_url: "https://github.com/aahmedhamdi10-wq/NTI-DevOps-GP.git"
 app_port: 5000
