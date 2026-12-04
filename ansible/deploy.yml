@@ -1,0 +1,7 @@
+---
+- name: Rolling Update for Flask Application
+  hosts: webservers
+  become: true
+  serial: 1
+  roles:
+    - app

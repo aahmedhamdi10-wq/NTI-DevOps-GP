@@ -1,0 +1,43 @@
+---
+- name: Install NGINX
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Create SSL directory
+  ansible.builtin.file:
+    path: /etc/nginx/ssl
+    state: directory
+    mode: "0700"
+
+- name: Generate self-signed TLS certificate
+  ansible.builtin.command: >
+    openssl req -x509 -nodes -days 365 -newkey rsa:2048
+    -keyout /etc/nginx/ssl/nginx.key
+    -out /etc/nginx/ssl/nginx.crt
+    -subj "/C=EG/ST=Cairo/L=Cairo/O=NTI/CN=nti-app.local"
+  args:
+    creates: /etc/nginx/ssl/nginx.crt
+
+- name: Configure NGINX reverse proxy with HTTPS and HSTS
+  ansible.builtin.template:
+    src: app.conf.j2
+    dest: /etc/nginx/sites-available/nti-app
+    mode: "0644"
+
+- name: Enable nti-app NGINX site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/nti-app
+    dest: /etc/nginx/sites-enabled/nti-app
+    state: link
+
+- name: Remove default NGINX site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Restart NGINX
+  ansible.builtin.service:
+    name: nginx
+    state: restarted
+    enabled: true

@@ -1,0 +1,35 @@
+---
+- name: Clone or update application repository
+  ansible.builtin.git:
+    repo: "{{ app_repo_url }}"
+    dest: "{{ app_dir }}"
+    version: main
+    force: true
+
+- name: Fetch database secret from AWS Secrets Manager
+  ansible.builtin.set_fact:
+    db_secret: "{{ lookup('amazon.aws.aws_secret', db_secret_name, region=aws_region, on_missing='warn') | default('{}') | from_json }}"
+  ignore_errors: true
+
+- name: Render .env file for Flask application
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_dir }}/.env"
+    mode: "0600"
+
+- name: Build Flask Docker image
+  ansible.builtin.command: "docker build -t {{ app_image }} {{ app_dir }}"
+  changed_when: true
+
+- name: Stop and remove old container if running
+  ansible.builtin.command: docker rm -f nti-flask
+  ignore_errors: true
+  changed_when: true
+
+- name: Run Flask container
+  ansible.builtin.command: >
+    docker run -d --name nti-flask --restart unless-stopped
+    --env-file {{ app_dir }}/.env
+    -p 127.0.0.1:{{ app_port }}:5000
+    {{ app_image }}
+  changed_when: true
