@@ -30,6 +30,6 @@
   ansible.builtin.command: >
     docker run -d --name nti-flask --restart unless-stopped
     --env-file {{ app_dir }}/.env
-    -p 127.0.0.1:{{ app_port }}:5000
+    -p 127.0.0.1:{{ app_port }}:3000
     {{ app_image }}
   changed_when: true

@@ -3,6 +3,6 @@ aws_region: "eu-north-1"
 db_secret_name: "Ahmed-Hamdi-NTI-DB-Secret"
 app_dir: "/opt/nti-app"
 app_repo_url: "https://github.com/aahmedhamdi10-wq/NTI-DevOps-GP.git"
-app_port: 5000
+app_port: 3000
 app_image: "nti-flask-app:v1"
 server_domain: "_"
