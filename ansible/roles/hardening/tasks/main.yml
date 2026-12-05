@@ -1,14 +1,31 @@
 ---
-- name: Update apt cache and upgrade packages
+- name: Update apt cache and apply security upgrades
   ansible.builtin.apt:
     update_cache: true
     upgrade: safe
     cache_valid_time: 3600
 
-- name: Install UFW firewall
+- name: Install firewall, unattended-upgrades, and time sync packages
   ansible.builtin.apt:
-    name: ufw
+    name:
+      - ufw
+      - unattended-upgrades
+      - chrony
     state: present
+
+- name: Enable automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+- name: Ensure chrony time synchronization is started and enabled
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
 
 - name: Allow SSH, HTTP, and HTTPS through UFW
   community.general.ufw:
@@ -26,16 +43,19 @@
     policy: deny
     direction: incoming
 
-- name: Disable SSH root login and password authentication
-  ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config
-    regexp: "{{ item.regexp }}"
-    line: "{{ item.line }}"
-    state: present
-  loop:
-    - { regexp: '^#?PermitRootLogin', line: 'PermitRootLogin no' }
-    - { regexp: '^#?PasswordAuthentication', line: 'PasswordAuthentication no' }
-  notify: Restart SSH
+- name: Ensure sshd_config.d directory exists
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    mode: "0755"
 
-- name: Ensure SSH service is reloaded if modified
-  ansible.builtin.meta: flush_handlers
+- name: Enforce SSH hardening drop-in (no root login, no password auth)
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/99-hardening.conf
+    mode: "0644"
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      ChallengeResponseAuthentication no
+  notify: Restart SSH

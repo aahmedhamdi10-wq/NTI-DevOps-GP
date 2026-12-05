@@ -1,43 +1,79 @@
 ---
-- name: Install NGINX
+- name: Install NGINX and logrotate
   ansible.builtin.apt:
-    name: nginx
+    name:
+      - nginx
+      - logrotate
     state: present
+    cache_valid_time: 3600
 
-- name: Create SSL directory
+- name: Create SSL directory with restricted permissions
   ansible.builtin.file:
     path: /etc/nginx/ssl
     state: directory
+    owner: root
+    group: root
     mode: "0700"
 
-- name: Generate self-signed TLS certificate
+- name: Generate self-signed TLS certificate if not already present
   ansible.builtin.command: >
     openssl req -x509 -nodes -days 365 -newkey rsa:2048
     -keyout /etc/nginx/ssl/nginx.key
     -out /etc/nginx/ssl/nginx.crt
-    -subj "/C=EG/ST=Cairo/L=Cairo/O=NTI/CN=nti-app.local"
+    -subj "/C=EG/ST=Giza/L=October/O=NTI/CN=nti-app.local"
   args:
     creates: /etc/nginx/ssl/nginx.crt
 
-- name: Configure NGINX reverse proxy with HTTPS and HSTS
+- name: Restrict TLS private key permissions to root only
+  ansible.builtin.file:
+    path: /etc/nginx/ssl/nginx.key
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Configure NGINX reverse proxy with HTTPS and security headers
   ansible.builtin.template:
     src: app.conf.j2
     dest: /etc/nginx/sites-available/nti-app
     mode: "0644"
+  notify: Reload NGINX
 
 - name: Enable nti-app NGINX site
   ansible.builtin.file:
     src: /etc/nginx/sites-available/nti-app
     dest: /etc/nginx/sites-enabled/nti-app
     state: link
+  notify: Reload NGINX
 
 - name: Remove default NGINX site
   ansible.builtin.file:
     path: /etc/nginx/sites-enabled/default
     state: absent
+  notify: Reload NGINX
 
-- name: Restart NGINX
+- name: Configure NGINX log rotation policy
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/nginx
+    mode: "0644"
+    content: |
+      /var/log/nginx/*.log {
+          daily
+          missingok
+          rotate 14
+          compress
+          delaycompress
+          notifempty
+          create 0640 www-data adm
+          sharedscripts
+          postrotate
+              if [ -f /var/run/nginx.pid ]; then
+                  kill -USR1 `cat /var/run/nginx.pid`
+              fi
+          endscript
+      }
+
+- name: Ensure NGINX service is started and enabled
   ansible.builtin.service:
     name: nginx
-    state: restarted
+    state: started
     enabled: true

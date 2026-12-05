@@ -4,7 +4,11 @@
   connection: local
   become: true
   roles:
-    - hardening
-    - docker
-    - nginx
-    - app
+    - role: hardening
+      tags: [hardening, security]
+    - role: docker
+      tags: [docker]
+    - role: nginx
+      tags: [nginx, tls]
+    - role: app
+      tags: [app, deploy]

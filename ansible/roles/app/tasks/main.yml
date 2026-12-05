@@ -5,31 +5,47 @@
     dest: "{{ app_dir }}"
     version: main
     force: true
+  register: git_result
 
 - name: Fetch database secret from AWS Secrets Manager
   ansible.builtin.set_fact:
     db_secret: "{{ lookup('amazon.aws.aws_secret', db_secret_name, region=aws_region, on_missing='warn') | default('{}') | from_json }}"
-  ignore_errors: true
+  no_log: true
 
 - name: Render .env file for Flask application
   ansible.builtin.template:
     src: env.j2
     dest: "{{ app_dir }}/.env"
+    owner: root
+    group: root
     mode: "0600"
+  no_log: true
+  register: env_result
 
-- name: Build Flask Docker image
+- name: Check if Flask container is currently running
+  ansible.builtin.command: docker ps -q -f name=^/nti-flask$
+  register: container_check
+  changed_when: false
+
+- name: Build Flask Docker image when code changes or image missing
   ansible.builtin.command: "docker build -t {{ app_image }} {{ app_dir }}"
+  when: git_result.changed or container_check.stdout == ""
   changed_when: true
 
-- name: Stop and remove old container if running
+- name: Remove existing Flask container before recreation
   ansible.builtin.command: docker rm -f nti-flask
-  ignore_errors: true
+  when: git_result.changed or env_result.changed or container_check.stdout == ""
+  failed_when: false
   changed_when: true
 
-- name: Run Flask container
+- name: Run Flask container with resource limits and health check
   ansible.builtin.command: >
     docker run -d --name nti-flask --restart unless-stopped
+    --memory=256m --cpus=0.5
+    --health-cmd="python3 -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:3000/healthz\")'"
+    --health-interval=30s
     --env-file {{ app_dir }}/.env
     -p 127.0.0.1:{{ app_port }}:3000
     {{ app_image }}
+  when: git_result.changed or env_result.changed or container_check.stdout == ""
   changed_when: true
