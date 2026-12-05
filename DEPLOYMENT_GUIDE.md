@@ -115,7 +115,7 @@ This automatically hardens the OS, generates its TLS certificate, configures NGI
 ## Part 4 - Verification Evidence
 
 ### Task 1 & Task 2 Screenshots (`screenshots/`)
-- `screenshots/01.png` - `screenshots/14.png`: Local Docker Compose stack, `/healthz` & `/db-check` tests, VPC, Subnets, Security Groups, RDS, Secrets Manager, ALB, Target Group health, and ASG Multi-AZ self-healing proof.
+- `screenshots/task2/01.png` - `screenshots/task2/14.png`: Local Docker Compose stack, `/healthz` & `/db-check` tests, VPC, Subnets, Security Groups, RDS, Secrets Manager, ALB, Target Group health, and ASG Multi-AZ self-healing proof.
 
 ### Task 3 Screenshots (`screenshots/task3/`)
 - `screenshots/task3/01.png` - `03.png`: End-to-end HTTPS architecture, ALB listeners (`80 -> 443` redirect & `443` TLS forwarding), and target group health.
