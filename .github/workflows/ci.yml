@@ -21,6 +21,7 @@ jobs:
       - name: Lint Python and Ansible
         run: |
           pip install flake8 ansible-core
+          ansible-galaxy collection install community.docker community.general
           flake8 app.py db.py --max-line-length=120
           ansible-playbook --syntax-check -i ansible/inventory/hosts.ini ansible/local.yml ansible/deploy.yml
 
